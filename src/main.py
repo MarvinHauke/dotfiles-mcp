@@ -20,8 +20,8 @@ app = Server("dotfiles-server")
 
 def run_git_command(*args) -> subprocess.CompletedProcess:
     """Run a git command with the bare repository configuration."""
-    git_dir = os.path.expanduser("~/.cfg")
-    work_tree = os.path.expanduser("~")
+    git_dir = os.path.expanduser("~/.cfg")  # change this acording to your bare repo
+    work_tree = os.path.expanduser("~")  # change this acording to your working_tree
 
     cmd = ["git", f"--git-dir={git_dir}", f"--work-tree={work_tree}", *args]
     return subprocess.run(cmd, capture_output=True, text=True)
