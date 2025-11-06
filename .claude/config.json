@@ -1,0 +1,7 @@
+{
+  "preferences": {
+    "defaultSearchMethod": "serena",
+    "tokenOptimization": true,
+    "preferSymbolicOperations": true
+  }
+}

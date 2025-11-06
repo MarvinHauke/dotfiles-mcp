@@ -13,14 +13,14 @@ from typing import Any, Dict, List
 from mcp.server import Server
 from mcp.server.models import InitializationOptions
 from mcp.server.stdio import stdio_server
-from mcp.types import Resource, TextContent, Tool
+from mcp.types import Resource, ServerCapabilities, TextContent, Tool, ToolsCapability
 
 app = Server("dotfiles-server")
 
 
 def run_git_command(*args) -> subprocess.CompletedProcess:
     """Run a git command with the bare repository configuration."""
-    git_dir = os.path.expanduser("~/.cfg")  # change this acording to your bare repo
+    git_dir = os.path.expanduser("~/.cfg/")  # change this acording to your bare repo
     work_tree = os.path.expanduser("~")  # change this acording to your working_tree
 
     cmd = ["git", f"--git-dir={git_dir}", f"--work-tree={work_tree}", *args]
@@ -29,10 +29,27 @@ def run_git_command(*args) -> subprocess.CompletedProcess:
 
 def list_dotfiles() -> List[str]:
     """List all files managed by the dotfiles repository."""
-    result = run_git_command("ls-files")
-    if result.returncode != 0:
-        return []
-    return [f.strip() for f in result.stdout.split("\n") if f.strip()]
+    # Try multiple approaches to list files
+
+    # Approach 1: rev-parse to get tree, then ls-tree
+    tree_result = run_git_command("rev-parse", "HEAD^{tree}")
+    if tree_result.returncode == 0:
+        tree_sha = tree_result.stdout.strip()
+        result = run_git_command("ls-tree", "-r", "--name-only", tree_sha)
+        if result.returncode == 0 and result.stdout.strip():
+            return [f.strip() for f in result.stdout.split("\n") if f.strip()]
+
+    # Approach 2: Direct ls-tree with HEAD^{tree}
+    result = run_git_command("ls-tree", "-r", "--name-only", "HEAD^{tree}")
+    if result.returncode == 0 and result.stdout.strip():
+        return [f.strip() for f in result.stdout.split("\n") if f.strip()]
+
+    # Approach 3: diff-tree (shows files in latest commit)
+    result = run_git_command("diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD")
+    if result.returncode == 0 and result.stdout.strip():
+        return [f.strip() for f in result.stdout.split("\n") if f.strip()]
+
+    return []
 
 
 def get_file_content(filepath: str) -> str:
@@ -94,27 +111,14 @@ async def call_tool(name: str, arguments: Dict[str, Any]) -> List[TextContent]:
 
 async def main():
     async with stdio_server() as (read_stream, write_stream):
-        # Try different initialization approaches
-        try:
-            # Method 1: With full initialization options
-            init_options = InitializationOptions(
-                server_name="dotfiles-server",
-                server_version="1.0.0",
-                capabilities=app.get_capabilities(None, None),
+        init_options = InitializationOptions(
+            server_name="dotfiles-server",
+            server_version="1.0.0",
+            capabilities=ServerCapabilities(
+                tools=ToolsCapability(list_changed=False)
             )
-            await app.run(read_stream, write_stream, init_options)
-        except Exception as e1:
-            try:
-                # Method 2: With empty capabilities
-                init_options = InitializationOptions(
-                    server_name="dotfiles-server",
-                    server_version="1.0.0",
-                    capabilities={},
-                )
-                await app.run(read_stream, write_stream, init_options)
-            except Exception as e2:
-                # Method 3: Minimal approach
-                await app.run(read_stream, write_stream, InitializationOptions())
+        )
+        await app.run(read_stream, write_stream, init_options)
 
 
 if __name__ == "__main__":

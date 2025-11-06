@@ -6,8 +6,11 @@ __pycache__/
 # C extensions
 *.so
 
-# .envrc
-.envrc
+# Claude Code local settings (should not be shared)
+.claude/settings.local.json
+
+# Serena AI assistant
+.serena
 
 # Distribution / packaging
 .Python
