@@ -4,18 +4,35 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dotfiles-mcp"
-version = "0.1.0"
+version = "0.2.0"
 description = "MCP server for dotfiles managed with bare git repository"
-requires-python = ">=3.13"
+readme = "README.md"
+requires-python = ">=3.10"
 dependencies = [
-    "asyncio>=3.4.3",
     "mcp>=0.1.0",
 ]
 
 [project.scripts]
 dotfiles-mcp = "main:main"
 
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-asyncio>=0.21.0",
+    "mypy>=1.0.0",
+]
+
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["*"]
-exclude = ["tests"]
+include = ["dotfiles_mcp*"]
+exclude = ["tests*"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
